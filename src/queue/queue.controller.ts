@@ -9,7 +9,6 @@ import {
   UseGuards,
   type MessageEvent,
 } from '@nestjs/common';
-import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { interval, map, merge, type Observable } from 'rxjs';
 import { z } from 'zod';
 import { BoardEvents } from './board-events.service.js';
@@ -33,7 +32,6 @@ export class QueueController {
   }
 
   /** Server-Sent Events: the board now, and again after every change. */
-  @SkipThrottle()
   @Sse('board/stream')
   stream(): Observable<MessageEvent> {
     return merge(
@@ -45,7 +43,6 @@ export class QueueController {
     );
   }
 
-  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @Post('tickets')
   take(@Body({ schema: takeTicket }) body: z.infer<typeof takeTicket>) {
     return this.queue.take(body.serviceId);

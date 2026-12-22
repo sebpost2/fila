@@ -4,7 +4,9 @@ A live queue for a waiting room. Take a ticket at the kiosk, call it from a
 counter, and the board changes on every open screen without a reload.
 NestJS API, PostgreSQL, React.
 
-The interface is in Spanish.
+**Live demo:** [fila-umber.vercel.app](https://fila-umber.vercel.app). Open it in
+two tabs, or on your phone too, and act in one: the other follows. The
+interface is in Spanish.
 
 ## The part that is easy to get wrong
 
@@ -48,7 +50,7 @@ PostgreSQL, so it reaches every screen even when another instance made it.
 
 - **API** (`src/`): NestJS 12, TypeScript, ESM. PostgreSQL through `pg` with
   plain SQL. Request validation with Zod, rate limiting with
-  `@nestjs/throttler`.
+  `express-rate-limit`.
 - **Frontend** (`web/`): React and Vite. It imports the API's response types
   from `src/queue/types.ts`.
 - **Tests**: Vitest. 6 unit tests and 20 integration tests; the integration
@@ -85,6 +87,13 @@ npm run build && npm run db:migrate
 npm run start:dev        # API on :3000
 npm run web:dev          # page on :5173, in another terminal
 ```
+
+## Deploy
+
+The demo runs on Vercel with PostgreSQL on Neon. The page is served from the
+CDN and the API runs as one function (`api/index.js`, routed by
+`vercel.json`). `DATABASE_URL_UNPOOLED` gives `LISTEN` its direct connection,
+because Neon's default URL goes through a pooler.
 
 ## Tests
 
