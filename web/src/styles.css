@@ -1,30 +1,22 @@
 /*
-  The page is the waiting room seen head-on: a pale wall with the call screen
-  hung on it, and below it the painted lower wall where the ticket dispenser
-  and the three service windows stand.
+  A plain page with one faithful object on it: the red seven-segment sign that
+  waiting rooms hang on the wall, and the small one over each window.
 */
 
 :root {
-  --wall: #eceee9;
-  --zocalo: #1e5b52;
-  --zocalo-deep: #123f38;
-  --zocalo-text: #d3e5df;
-  --ink: #17202b;
-  --muted: #56616e;
-  --machine: #f3f4f0;
-  --edge: #b7beb4;
-  --paper: #ffffff;
-  --bezel: #07090c;
-  --screen: #10244a;
-  --screen-line: #27427c;
-  --screen-text: #dce6f7;
-  --screen-muted: #9db0d2;
-  --call: #ffc53d;
-  --call-deep: #b98613;
-  --danger: #a3261b;
-  --focus: #1f5fe0;
-  --display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
-  --text: 'Barlow', system-ui, sans-serif;
+  --ink: #1d1d1d;
+  --muted: #606060;
+  --rule: #d4d4d4;
+  --button: #f1f1f1;
+  --button-edge: #9b9b9b;
+  --link: #0b4fc4;
+  --danger: #b3261e;
+  --housing: #0c0c0c;
+  --glass: #190505;
+  --led: #ff3a2e;
+  --led-off: #33100d;
+  --paper: #fbfaf6;
+  --font: 'Overpass', 'Segoe UI', system-ui, sans-serif;
 }
 
 *,
@@ -33,14 +25,17 @@
   box-sizing: border-box;
 }
 
-html {
-  background: var(--wall);
-}
-
 body {
   margin: 0;
+  background: #fff;
   color: var(--ink);
-  font: 400 1.0625rem/1.5 var(--text);
+  font: 400 1.0625rem/1.55 var(--font);
+}
+
+main {
+  max-width: 58rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
 }
 
 h1,
@@ -49,14 +44,34 @@ p {
   margin: 0;
 }
 
+h1 {
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+h2 {
+  margin-bottom: 0.75rem;
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+section {
+  margin-top: 2.75rem;
+}
+
+header + section {
+  margin-top: 1.5rem;
+}
+
 a {
-  color: inherit;
-  font-weight: 600;
+  color: var(--link);
   text-underline-offset: 3px;
 }
 
 :focus-visible {
-  outline: 3px solid var(--focus);
+  outline: 3px solid var(--link);
   outline-offset: 2px;
 }
 
@@ -69,135 +84,106 @@ a {
   white-space: nowrap;
 }
 
-.wrap {
-  max-width: 70rem;
-  margin-inline: auto;
-  padding-inline: 1.25rem;
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.25rem 1.5rem;
 }
 
-/* Upper wall: the sign and the call screen */
-
-.wall {
-  padding-bottom: 2.75rem;
+header p {
+  max-width: 40rem;
+  margin-top: 0.5rem;
 }
 
-.intro {
-  display: grid;
-  gap: 1.25rem;
-  padding-block: 2.25rem 1.75rem;
-}
-
-.intro h1 {
-  font: 700 4.5rem/0.85 var(--display);
-}
-
-.lead {
-  max-width: 26rem;
-  margin-top: 0.75rem;
-  font-size: 1.1875rem;
-  line-height: 1.4;
-}
-
-.steps {
-  max-width: 30rem;
-  margin: 0;
-  padding-left: 1.4rem;
-}
-
-.steps li {
-  padding-left: 0.35rem;
-}
-
-.steps li + li {
-  margin-top: 0.3rem;
-}
-
-.steps li::marker {
-  color: var(--zocalo);
-  font-weight: 600;
-}
-
-.loading {
-  padding: 4rem 0;
+.note,
+.empty {
   color: var(--muted);
 }
 
-.tv {
-  padding: 1rem 1.25rem 1.1rem;
-  background: var(--screen);
-  color: var(--screen-text);
-  border: clamp(8px, 1.6vw, 14px) solid var(--bezel);
-  border-radius: 16px;
-  box-shadow: 0 22px 30px -22px rgb(7 9 12 / 0.6);
-}
-
-.tv :focus-visible {
-  outline-color: var(--call);
-}
-
-.tv-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1.5rem;
+.note {
+  margin-top: 0.75rem;
   font-size: 0.9375rem;
-  color: var(--screen-muted);
 }
 
-.signal {
-  margin-right: auto;
+.empty {
+  margin-top: 0.75rem;
 }
 
-.signal::before {
-  content: '';
-  display: inline-block;
-  width: 0.55rem;
-  height: 0.55rem;
-  margin-right: 0.5rem;
-  border-radius: 50%;
-  background: var(--screen-muted);
+.error {
+  margin-top: 0.75rem;
+  color: var(--danger);
+  font-weight: 600;
 }
 
-.signal.on::before {
-  background: #4fd67b;
-}
+/* The sign */
 
-.voice {
+.housing {
   display: flex;
-  flex-basis: 100%;
-  order: 3;
+  justify-content: space-between;
   align-items: center;
-  gap: 0.5rem;
-  cursor: pointer;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--housing);
+  border-radius: 6px;
+  --h: 2.5rem;
 }
 
-.voice input {
-  width: 1.1rem;
-  height: 1.1rem;
-  accent-color: var(--call);
+.housing.main {
+  align-items: stretch;
+  gap: 0.6rem;
+  padding: 0.6rem;
+  border-radius: 10px;
+  --h: clamp(3.2rem, 14vw, 11rem);
 }
 
-.tv-clock {
-  font: 600 1.5rem/1 var(--display);
-  font-variant-numeric: tabular-nums;
-  color: var(--screen-text);
-}
-
-.tv-main {
+.readout {
   display: grid;
-  gap: 1.5rem;
-  padding: 1.5rem 0;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem 0.85rem;
+  min-width: 0;
+  background: var(--glass);
+  border-radius: 5px;
 }
 
-.call-label {
-  font: 600 1.5rem/1 var(--display);
-  color: var(--screen-muted);
+.readout:first-child {
+  flex: 1;
 }
 
-.call-code {
-  font: 700 clamp(5.5rem, 21vw, 12rem) / 0.88 var(--display);
-  letter-spacing: 0.01em;
-  color: var(--call);
+/* The white lettering printed on the plastic. */
+.silk {
+  color: #e8e8e8;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.led {
+  display: flex;
+  gap: calc(var(--h) * 0.1);
+  height: var(--h);
+}
+
+.led svg {
+  height: 100%;
+  overflow: visible;
+  transform: skewX(-5deg);
+}
+
+/* Unlit bars stay faintly visible, as they do behind red acrylic. */
+.led path {
+  fill: var(--led-off);
+}
+
+.led path.on {
+  fill: var(--led);
+  filter: drop-shadow(0 0 0.5px rgb(255 58 46 / 0.85));
+}
+
+.housing.main .led {
   animation: called 1.8s steps(1, end) 1;
 }
 
@@ -205,7 +191,7 @@ a {
   0%,
   33%,
   66% {
-    opacity: 0.12;
+    opacity: 0.15;
   }
   16%,
   50%,
@@ -215,239 +201,145 @@ a {
   }
 }
 
-.call-where {
-  margin-top: 0.5rem;
-  font: 600 clamp(1.75rem, 5vw, 2.75rem) / 1.1 var(--display);
-}
-
-.call-empty {
-  max-width: 14ch;
-  font: 600 clamp(2rem, 6vw, 3.25rem) / 1.05 var(--display);
-}
-
-.call-hint {
-  max-width: 30ch;
-  margin-top: 0.75rem;
-  color: var(--screen-muted);
-}
-
-.tv-counters {
-  align-self: center;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.tv-counters li {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 1rem;
-  padding: 0.7rem 0;
-  border-top: 1px solid var(--screen-line);
-}
-
-.tv-counters li:last-child {
-  border-bottom: 1px solid var(--screen-line);
-}
-
-.tv-counters strong {
-  font: 600 1.75rem/1 var(--display);
-  color: var(--screen-muted);
-}
-
-.tv-counters .busy strong {
-  color: var(--call);
-}
-
-.tv-foot {
+.status {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem 2rem;
-}
-
-.tv-waiting {
-  display: flex;
-  align-items: center;
-  gap: 1.1rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.tv-waiting li {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-weight: 500;
-}
-
-/* The service letter, as printed on the dispenser keys and on every ticket. */
-.letter {
-  display: grid;
-  place-items: center;
-  width: 3rem;
-  height: 3rem;
-  border-radius: 8px;
-  background: var(--screen);
-  color: var(--call);
-  font: 700 2rem/1 var(--display);
-}
-
-.tv .letter {
-  width: 1.6rem;
-  height: 1.6rem;
-  border-radius: 5px;
-  background: var(--call);
-  color: var(--screen);
-  font-size: 1.15rem;
-}
-
-/* Lower wall: the dispenser and the windows */
-
-.zocalo {
-  background: var(--zocalo);
-  border-top: 8px solid var(--zocalo-deep);
-  color: var(--zocalo-text);
-}
-
-.zocalo :focus-visible {
-  outline-color: var(--call);
-}
-
-.machine :focus-visible,
-.window :focus-visible {
-  outline-color: var(--focus);
-}
-
-.desk {
-  display: grid;
-  gap: 2.5rem;
-  padding-block: 2.5rem 1rem;
-}
-
-.desk h2,
-.how h2 {
-  font: 700 2rem/1 var(--display);
-}
-
-button {
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-}
-
-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-
-/* A key with travel: it sits 4px proud and goes down when pressed. */
-.key {
-  min-height: 3rem;
-  padding: 0.6rem 1rem;
-  font-weight: 600;
-  color: var(--ink);
-  background: var(--paper);
-  border: 1px solid var(--edge);
-  border-radius: 8px;
-  box-shadow: 0 4px 0 var(--edge);
-  transition:
-    transform 60ms,
-    box-shadow 60ms;
-}
-
-.key:not(:disabled):active {
-  transform: translateY(4px);
-  box-shadow: 0 0 0 var(--edge);
-}
-
-.key.call-key {
-  background: var(--call);
-  border-color: var(--call-deep);
-  box-shadow: 0 4px 0 var(--call-deep);
-}
-
-.key.call-key:not(:disabled):active {
-  box-shadow: 0 0 0 var(--call-deep);
-}
-
-.key.small {
-  min-height: 2.75rem;
-  padding: 0.4rem 0.5rem;
+  gap: 0.35rem 1.5rem;
+  margin-top: 0.75rem;
+  color: var(--muted);
   font-size: 0.9375rem;
 }
 
-.dispenser {
-  display: grid;
-  align-content: start;
-  max-width: 24rem;
+.signal::before {
+  content: '';
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-right: 0.45rem;
+  border-radius: 50%;
+  background: #9a9a9a;
 }
 
-.machine {
+.signal.on::before {
+  background: #1e9e4a;
+}
+
+.voice {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  cursor: pointer;
+}
+
+.voice input {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+}
+
+/* Controls */
+
+button {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.9rem;
+  background: var(--button);
+  border: 1px solid var(--button-edge);
+  border-radius: 6px;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: #e6e6e6;
+}
+
+button:active:not(:disabled) {
+  background: #d8d8d8;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+button.primary {
+  background: var(--ink);
+  border-color: #000;
+  color: #fff;
+}
+
+button.primary:hover:not(:disabled) {
+  background: #3a3a3a;
+}
+
+button.link {
+  justify-self: start;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--link);
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+button.link:hover:not(:disabled) {
+  background: none;
+}
+
+.take {
   display: grid;
-  gap: 1rem;
-  padding: 1.25rem 1rem 0;
-  background: var(--machine);
-  color: var(--ink);
-  border-radius: 16px 16px 6px 6px;
+  gap: 1.5rem;
 }
 
 .services {
   display: grid;
-  gap: 0.7rem;
+  gap: 0.5rem;
+  align-content: start;
+  max-width: 24rem;
 }
 
 .service {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 0.7rem;
-  padding: 0.5rem 0.75rem 0.5rem 0.5rem;
+  grid-template-columns: 1.4rem 1fr auto;
+  align-items: baseline;
+  gap: 0.6rem;
+  min-height: 3.25rem;
   text-align: left;
 }
 
-.service .letter {
-  width: 2.75rem;
-  height: 2.75rem;
+.service b {
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1;
 }
 
-.service-waiting {
+.service small {
   color: var(--muted);
   font-size: 0.9375rem;
   font-weight: 400;
 }
 
-/* The mouth of the printer, on the bottom lip of the machine. */
-.slot {
-  width: min(17rem, 100%);
-  height: 12px;
-  margin: 0.5rem auto 0;
-  background: var(--ink);
-  border-radius: 6px 6px 0 0;
-}
-
-/* The ticket feeds out from behind the bottom edge of the machine. */
+/* The ticket feeds down out of the printer's mouth. */
 .chute {
-  display: grid;
-  justify-items: center;
+  width: 17rem;
+  max-width: 100%;
   min-height: 3rem;
-  padding: 0 0.75rem 0.75rem;
+  padding: 0 1rem 1rem;
+  border-top: 5px solid #000;
   overflow: hidden;
 }
 
 .chute-hint {
-  padding-top: 0.6rem;
+  padding-top: 0.5rem;
+  color: var(--muted);
   font-size: 0.9375rem;
 }
 
 .paper-wrap {
-  filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.25));
-}
-
-.printed {
+  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.3));
   animation: print 1s steps(16, end);
 }
 
@@ -458,10 +350,8 @@ button:disabled {
 }
 
 .paper {
-  width: 15rem;
   padding: 1rem 1.25rem 1.75rem;
   background: var(--paper);
-  color: var(--ink);
   text-align: center;
   /* Torn-off edge of a roll of thermal paper. */
   mask: conic-gradient(
@@ -476,12 +366,15 @@ button:disabled {
 .paper-brand {
   padding-bottom: 0.6rem;
   border-bottom: 1px dashed var(--muted);
-  font: 600 1.125rem/1 var(--display);
+  font-weight: 700;
+  line-height: 1;
 }
 
 .paper-code {
-  padding-top: 0.6rem;
-  font: 700 4.75rem/1 var(--display);
+  padding-top: 0.7rem;
+  font-size: 3.75rem;
+  font-weight: 800;
+  line-height: 1;
 }
 
 .paper-service {
@@ -489,17 +382,17 @@ button:disabled {
 }
 
 .paper-status {
-  margin: 0.75rem -0.5rem 0;
+  margin-top: 0.75rem;
   padding: 0.5rem;
-  border-radius: 4px;
-  background: var(--wall);
-  font-weight: 500;
+  border: 1px solid var(--ink);
+  font-weight: 600;
   line-height: 1.3;
 }
 
+/* Thermal printers shout with an inverted block. */
 .paper.called .paper-status {
-  background: var(--call);
-  font-weight: 600;
+  background: var(--ink);
+  color: #fff;
 }
 
 .paper-time {
@@ -508,238 +401,85 @@ button:disabled {
   font-size: 0.875rem;
 }
 
-.plain {
-  justify-self: start;
-  min-height: 2.75rem;
-  padding: 0;
-  background: none;
-  border: 0;
-  color: #fff;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 .windows {
   display: grid;
-  gap: 1rem;
-  align-content: start;
+  gap: 1.25rem;
 }
 
-.windows h2 {
-  color: #fff;
-}
-
-/* The three windows stand on one counter top. */
-.counter-top {
-  display: grid;
-  gap: 0.75rem;
-  border-bottom: 14px solid var(--zocalo-deep);
-}
-
-.window {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0 1rem 1rem;
-  background: var(--machine);
-  color: var(--ink);
-  border-radius: 6px 6px 0 0;
-}
-
-.plaque,
-.window .row,
-.window .error,
-.window .note {
-  grid-column: 1 / -1;
-}
-
-.plaque {
-  margin: 0 -1rem;
-  padding: 0.55rem 1rem;
-  background: var(--screen);
-  color: #fff;
-  border-radius: 6px 6px 0 0;
-  font: 600 1.375rem/1 var(--display);
-}
-
-.serving {
-  font: 700 2.75rem/1 var(--display);
-}
-
-.serving.free {
-  color: var(--muted);
-  font-weight: 600;
-}
-
-.row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+.actions {
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
-}
-
-.all {
-  display: grid;
-  gap: 0.75rem;
-  align-items: center;
   margin-top: 0.5rem;
 }
 
+.actions button {
+  flex: 1;
+}
+
+.actions .primary {
+  flex-basis: 100%;
+}
+
+.all {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.25rem;
+  margin-top: 1.75rem;
+}
+
 .all p {
-  max-width: 26rem;
-}
-
-.error {
-  color: var(--danger);
-  font-weight: 500;
-}
-
-.error.on-green {
-  color: #ffd3cc;
-}
-
-.note {
+  flex: 1 1 18rem;
   color: var(--muted);
 }
 
-.fine {
-  font-size: 0.9375rem;
+/* How it is built */
+
+.how p {
+  max-width: 40rem;
 }
 
-/* What is behind it */
-
-.how {
-  display: grid;
-  gap: 2.5rem;
-  padding-block: 3rem 4.5rem;
-}
-
-.how h2 {
-  margin-bottom: 1rem;
-  color: #fff;
-}
-
-.how-text p {
-  max-width: 36rem;
-}
-
-.how-text p + p {
+.how p + p,
+.how pre + p {
   margin-top: 0.9rem;
 }
 
-.how a {
-  color: #fff;
-}
-
-.receipt {
-  width: 18rem;
-  text-align: left;
-}
-
-.receipt .paper-brand {
-  text-align: center;
-}
-
-.receipt dl {
-  display: grid;
-  gap: 0.45rem;
+pre {
   margin: 0.9rem 0 0;
+  padding: 0.9rem 1rem;
+  background: #f5f5f5;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  overflow-x: auto;
+  font:
+    0.875rem/1.5 ui-monospace,
+    Consolas,
+    'Courier New',
+    monospace;
 }
 
-.receipt dl div,
-.receipt dt {
-  display: flex;
-  align-items: baseline;
-  gap: 0.4rem;
-}
-
-.receipt dt {
-  flex: 1;
-}
-
-/* Dotted leader between the item and its figure, as on a till receipt. */
-.receipt dt::after {
-  content: '';
-  flex: 1;
-  border-bottom: 2px dotted var(--edge);
-}
-
-.receipt dd {
-  margin: 0;
-  font: 700 1.5rem/1 var(--display);
-}
-
-.receipt .paper-time {
-  margin-top: 0.9rem;
-  padding-top: 0.6rem;
-  border-top: 1px dashed var(--muted);
-  color: var(--ink);
-  text-align: center;
-}
-
-@media (min-width: 40rem) {
-  .counter-top {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
-  .window {
-    grid-template-columns: 1fr;
-  }
-
-  .all {
-    grid-template-columns: auto 1fr;
-    gap: 1.25rem;
-  }
-}
-
-@media (min-width: 48rem) {
-  .intro {
-    grid-template-columns: 1fr auto;
-    align-items: end;
+@media (min-width: 44rem) {
+  .take {
+    grid-template-columns: 24rem 17rem;
     gap: 3rem;
   }
 
-  .tv {
-    padding: 1.25rem 2rem 1.5rem;
+  .windows {
+    grid-template-columns: repeat(3, 1fr);
   }
 
-  .voice {
-    flex-basis: auto;
-    order: 0;
-  }
-
-  .tv-main {
-    grid-template-columns: 1.4fr 1fr;
-    gap: 2.5rem;
-    padding: 2rem 0 2.25rem;
-  }
-
-  .how {
-    grid-template-columns: 1fr auto;
-    align-items: start;
-    gap: 4rem;
-  }
-}
-
-@media (min-width: 62rem) {
-  .desk {
-    grid-template-columns: 24rem 1fr;
-    gap: 3.5rem;
+  .window .housing {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 0.75rem 0.85rem 0.9rem;
+    --h: 3rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .call-code,
-  .printed {
+  .housing.main .led,
+  .paper-wrap {
     animation: none;
-  }
-
-  .key {
-    transition: none;
-  }
-
-  .key:not(:disabled):active {
-    transform: none;
   }
 }

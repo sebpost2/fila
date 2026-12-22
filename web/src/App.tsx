@@ -4,8 +4,20 @@ import { ApiError, api } from './api';
 
 const REPO_URL = 'https://github.com/sebpost2/fila';
 
-const hour = (when: string | Date) =>
-  new Date(when).toLocaleTimeString('es-PE', {
+const QUERY = `UPDATE tickets t
+SET status = 'called', counter_id = $1, called_at = clock_timestamp()
+WHERE t.id = (
+  SELECT w.id
+  FROM tickets w JOIN services s ON s.id = w.service_id
+  WHERE w.day = fila_today() AND w.status = 'waiting'
+  ORDER BY s.priority DESC, w.created_at, w.number
+  FOR UPDATE OF w SKIP LOCKED
+  LIMIT 1
+)
+RETURNING t.id`;
+
+const hour = (iso: string) =>
+  new Date(iso).toLocaleTimeString('es-PE', {
     hour: '2-digit',
     minute: '2-digit',
   });
@@ -70,15 +82,57 @@ function useAction() {
   return { busy, error, run };
 }
 
-/** The wall clock every waiting-room screen has in a corner. */
-function useClock() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 15_000);
-    return () => clearInterval(timer);
-  }, []);
-  return now;
+// A seven-segment digit on a 10 x 18 grid: three horizontal bars and four vertical ones.
+const across = (y: number) => `M1.6 ${y}l1-1h4.8l1 1-1 1H2.6z`;
+const down = (x: number, y: number) =>
+  `M${x} ${y + 0.6}l1 1v3.8l-1 1-1-1v-3.8z`;
+const BARS = {
+  a: across(2),
+  b: down(9, 2),
+  c: down(9, 9),
+  d: across(16),
+  e: down(1, 9),
+  f: down(1, 2),
+  g: across(9),
+};
+/** Which bars light up for each character a ticket code can have. */
+const LIT: Record<string, string> = {
+  '0': 'abcdef',
+  '1': 'bc',
+  '2': 'abdeg',
+  '3': 'abcdg',
+  '4': 'bcfg',
+  '5': 'acdfg',
+  '6': 'acdefg',
+  '7': 'abc',
+  '8': 'abcdefg',
+  '9': 'abcdfg',
+  A: 'abcefg',
+  C: 'adef',
+  P: 'abefg',
+  '-': 'g',
+};
+
+/** A row of LED digits. Decorative: the same text is always given to screen readers nearby. */
+function Led({ text }: { text: string }) {
+  return (
+    <span className="led" aria-hidden="true">
+      {text.split('').map((char, i) => (
+        <svg key={i} viewBox="0 0 10 18">
+          {Object.entries(BARS).map(([bar, path]) => (
+            <path
+              key={bar}
+              d={path}
+              className={LIT[char]?.includes(bar) ? 'on' : undefined}
+            />
+          ))}
+        </svg>
+      ))}
+    </span>
+  );
 }
+
+const BLANK = '     ';
 
 function Screen(props: {
   board: Board;
@@ -87,14 +141,39 @@ function Screen(props: {
   onVoice: (on: boolean) => void;
 }) {
   const { board, live } = props;
-  const now = useClock();
   const latest = board.recent[0];
   return (
-    <section className="tv" aria-label="Pantalla de llamados">
-      <div className="tv-bar">
-        <p className={live ? 'signal on' : 'signal'}>
-          {live ? 'En vivo' : 'Reconectando…'}
+    <section aria-label="Pantalla de llamados">
+      {/* The key restarts the blink each time a new ticket is called. */}
+      <div className="housing main" key={latest?.calledAt}>
+        <div className="readout">
+          <span className="silk">Turno</span>
+          <Led text={latest?.ticket ?? BLANK} />
+        </div>
+        <div className="readout">
+          <span className="silk">Ventanilla</span>
+          <Led text={latest ? (/\d+/.exec(latest.counter)?.[0] ?? ' ') : ' '} />
+        </div>
+      </div>
+      <p className="sr-only" aria-live="polite">
+        {latest && `Turno ${latest.ticket}, pase a ${latest.counter}`}
+      </p>
+
+      {!latest && (
+        <p className="empty">
+          Todavía no se llamó a nadie hoy. Saca un ticket y llámalo desde una
+          ventanilla.
         </p>
+      )}
+
+      <div className="status">
+        <span className={live ? 'signal on' : 'signal'}>
+          {live ? 'En vivo' : 'Reconectando…'}
+        </span>
+        <span>
+          Atendidos hoy: {board.stats.served}. Espera promedio:{' '}
+          {averageWait(board.stats.avgWaitSeconds)}.
+        </span>
         <label className="voice">
           <input
             type="checkbox"
@@ -103,56 +182,6 @@ function Screen(props: {
           />
           Anunciar con voz
         </label>
-        <time className="tv-clock">{hour(now)}</time>
-      </div>
-
-      <div className="tv-main">
-        <div className="call" aria-live="polite">
-          {latest ? (
-            <>
-              <p className="call-label">Turno</p>
-              {/* The key restarts the blink each time a new ticket is called. */}
-              <p className="call-code" key={latest.calledAt}>
-                {latest.ticket}
-              </p>
-              <p className="call-where">pase a {latest.counter}</p>
-            </>
-          ) : (
-            <>
-              <p className="call-empty">Todavía no se llamó a nadie hoy</p>
-              <p className="call-hint">
-                Saca un ticket en el dispensador y llámalo desde una ventanilla.
-              </p>
-            </>
-          )}
-        </div>
-
-        <ul className="tv-counters">
-          {board.counters.map((c) => (
-            <li key={c.id} className={c.ticket ? 'busy' : undefined}>
-              <span>{c.name}</span>
-              <strong>{c.ticket ?? 'Libre'}</strong>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="tv-foot">
-        <ul className="tv-waiting">
-          <li>En espera</li>
-          {board.services.map((s) => (
-            <li key={s.id}>
-              <span className="letter" aria-hidden="true">
-                {s.prefix}
-              </span>
-              <span className="sr-only">{s.name}:</span> {s.waiting}
-            </li>
-          ))}
-        </ul>
-        <p>
-          Atendidos hoy: {board.stats.served}. Espera promedio:{' '}
-          {averageWait(board.stats.avgWaitSeconds)}.
-        </p>
       </div>
     </section>
   );
@@ -183,60 +212,60 @@ function Dispenser(props: {
     });
 
   return (
-    <section className="dispenser" aria-labelledby="dispenser-title">
-      <div className="machine">
-        <h2 id="dispenser-title">Saca tu ticket</h2>
+    <section aria-labelledby="take-title">
+      <h2 id="take-title">Saca un ticket</h2>
+      <div className="take">
         <div className="services">
           {board.services.map((s) => (
             <button
               key={s.id}
-              className="key service"
+              className="service"
               disabled={busy}
               onClick={() => void take(s.id)}
             >
-              <span className="letter" aria-hidden="true">
-                {s.prefix}
-              </span>
-              <span className="service-name">{s.name}</span>
-              <span className="service-waiting">{s.waiting} en espera</span>
+              <b aria-hidden="true">{s.prefix}</b>
+              <span>{s.name}</span>
+              <small>{s.waiting} esperando</small>
             </button>
           ))}
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          <button
+            className="link"
+            disabled={busy}
+            onClick={() => void simulate()}
+          >
+            Hacer llegar 6 clientes de golpe
+          </button>
         </div>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="slot" aria-hidden="true" />
-      </div>
 
-      <div className="chute">
-        {ticket ? (
-          // The key feeds a fresh sheet out of the slot for every new ticket.
-          <div className="paper-wrap printed" key={ticket.id}>
-            <article
-              className={`paper ${ticket.status}`}
-              aria-label={`Tu ticket ${ticket.code}`}
-            >
-              <p className="paper-brand">Fila</p>
-              <p className="paper-code">{ticket.code}</p>
-              <p className="paper-service">{ticket.service}</p>
-              <p className="paper-status" aria-live="polite">
-                {ticketStatus(ticket)}
-              </p>
-              <p className="paper-time">
-                Emitido a las {hour(ticket.createdAt)}
-              </p>
-            </article>
-          </div>
-        ) : (
-          <p className="chute-hint">Tu ticket sale por aquí.</p>
-        )}
+        <div className="chute">
+          {ticket ? (
+            // The key feeds a fresh sheet out of the printer for every new ticket.
+            <div className="paper-wrap" key={ticket.id}>
+              <article
+                className={`paper ${ticket.status}`}
+                aria-label={`Tu ticket ${ticket.code}`}
+              >
+                <p className="paper-brand">Fila</p>
+                <p className="paper-code">{ticket.code}</p>
+                <p className="paper-service">{ticket.service}</p>
+                <p className="paper-status" aria-live="polite">
+                  {ticketStatus(ticket)}
+                </p>
+                <p className="paper-time">
+                  Emitido a las {hour(ticket.createdAt)}
+                </p>
+              </article>
+            </div>
+          ) : (
+            <p className="chute-hint">Tu ticket sale por aquí.</p>
+          )}
+        </div>
       </div>
-
-      <button className="plain" disabled={busy} onClick={() => void simulate()}>
-        Hacer llegar 6 clientes
-      </button>
     </section>
   );
 }
@@ -248,7 +277,7 @@ function Window({ counter }: { counter: Board['counters'][number] }) {
   const next = () =>
     run(async () => {
       const { ticket } = await api.next(counter.id);
-      setNote(ticket ? '' : 'No hay nadie en espera.');
+      setNote(ticket ? '' : 'No hay nadie esperando.');
     });
   const finish = (outcome: Outcome) =>
     run(async () => {
@@ -258,27 +287,24 @@ function Window({ counter }: { counter: Board['counters'][number] }) {
 
   return (
     <div className="window" role="group" aria-label={counter.name}>
-      <p className="plaque">{counter.name}</p>
-      <p className={counter.ticket ? 'serving' : 'serving free'}>
-        {counter.ticket ?? 'Libre'}
-      </p>
-      <button
-        className="key call-key"
-        disabled={busy}
-        onClick={() => void next()}
-      >
-        Llamar siguiente
-      </button>
-      <div className="row">
+      <div className="housing">
+        <span className="silk">{counter.name}</span>
+        <Led text={counter.ticket ?? BLANK} />
+        <span className="sr-only">
+          {counter.ticket ? `Atendiendo ${counter.ticket}` : 'Libre'}
+        </span>
+      </div>
+      <div className="actions">
+        <button className="primary" disabled={busy} onClick={() => void next()}>
+          Llamar siguiente
+        </button>
         <button
-          className="key small"
           disabled={busy || !counter.ticket}
           onClick={() => void finish('served')}
         >
           Atendido
         </button>
         <button
-          className="key small"
           disabled={busy || !counter.ticket}
           onClick={() => void finish('no_show')}
         >
@@ -307,20 +333,20 @@ function Windows({ board }: { board: Board }) {
       const calls = await Promise.all(
         board.counters.map((c) => api.next(c.id)),
       );
-      setNote(calls.some((c) => c.ticket) ? '' : 'No hay nadie en espera.');
+      setNote(calls.some((c) => c.ticket) ? '' : 'No hay nadie esperando.');
     });
 
   return (
-    <section className="windows" aria-labelledby="windows-title">
+    <section aria-labelledby="windows-title">
       <h2 id="windows-title">Atiende desde una ventanilla</h2>
-      <div className="counter-top">
+      <div className="windows">
         {board.counters.map((c) => (
           <Window key={c.id} counter={c} />
         ))}
       </div>
 
       <div className="all">
-        <button className="key" disabled={busy} onClick={() => void callAll()}>
+        <button disabled={busy} onClick={() => void callAll()}>
           Llamar desde las {board.counters.length} a la vez
         </button>
         <p>
@@ -330,13 +356,13 @@ function Windows({ board }: { board: Board }) {
       </div>
       {(error || note) && (
         <p
-          className={error ? 'error on-green' : 'fine'}
+          className={error ? 'error' : 'note'}
           role={error ? 'alert' : 'status'}
         >
           {error || note}
         </p>
       )}
-      <p className="fine">
+      <p className="note">
         Llamar al siguiente cierra el ticket actual como atendido.
       </p>
     </section>
@@ -386,98 +412,54 @@ export function App() {
 
   return (
     <main>
-      <div className="wall">
-        <header className="wrap intro">
-          <div>
-            <h1>Fila</h1>
-            <p className="lead">
-              Turnos en vivo para una sala de espera. Esta es la sala: pruébala.
-            </p>
-          </div>
-          <ol className="steps">
-            <li>Saca un ticket en el dispensador.</li>
-            <li>Llámalo desde una ventanilla.</li>
-            <li>
-              Abre esta página en otra pestaña o en tu celular: las dos cambian
-              a la vez, sin recargar.
-            </li>
-          </ol>
-        </header>
-
-        <div className="wrap">
-          {board ? (
-            <Screen
-              board={board}
-              live={live}
-              voice={voice}
-              onVoice={setVoice}
-            />
-          ) : (
-            <p className="loading" role="status">
-              Conectando con el servidor…
-            </p>
-          )}
+      <header>
+        <div className="title">
+          <h1>Fila</h1>
+          <a href={REPO_URL}>Código en GitHub</a>
         </div>
-      </div>
+        <p>
+          Un sistema de turnos como el de un banco o una clínica: sacas un
+          ticket, una ventanilla te llama y el letrero cambia para todos al
+          mismo tiempo. Pruébalo aquí abajo, y ábrelo también en tu celular para
+          ver los dos letreros cambiar juntos.
+        </p>
+      </header>
 
-      <div className="zocalo">
-        {board && (
-          <div className="wrap desk">
-            <Dispenser board={board} ticket={ticket} onTicket={setTicket} />
-            <Windows board={board} />
-          </div>
-        )}
+      {board ? (
+        <>
+          <Screen board={board} live={live} voice={voice} onVoice={setVoice} />
+          <Dispenser board={board} ticket={ticket} onTicket={setTicket} />
+          <Windows board={board} />
+        </>
+      ) : (
+        <p className="note" role="status">
+          Conectando con el servidor…
+        </p>
+      )}
 
-        <section className="wrap how" aria-labelledby="how-title">
-          <div className="how-text">
-            <h2 id="how-title">Qué hay detrás</h2>
-            <p>
-              Cada ventanilla bloquea en PostgreSQL el primer ticket libre y
-              salta los que otra ya tomó, así que dos ventanillas nunca llaman
-              al mismo. Un test lo comprueba contra una base real: lanza 10
-              ventanillas a la vez sobre 40 tickets.
-            </p>
-            <p>
-              Cada cambio se avisa con NOTIFY de PostgreSQL y llega al navegador
-              por Server-Sent Events. Funciona igual si el cambio lo hizo otro
-              servidor.
-            </p>
-            <p>
-              API en NestJS y TypeScript, PostgreSQL con SQL directo, React en
-              el frontend, tests de integración con Testcontainers y CI en
-              GitHub Actions.
-            </p>
-            <p>
-              <a href={REPO_URL}>Ver el código en GitHub</a>
-            </p>
-          </div>
-
-          <div className="paper-wrap">
-            <div className="paper receipt">
-              <p className="paper-brand">Prueba de concurrencia</p>
-              <dl>
-                <div>
-                  <dt>Ventanillas a la vez</dt>
-                  <dd>10</dd>
-                </div>
-                <div>
-                  <dt>Tickets en espera</dt>
-                  <dd>40</dd>
-                </div>
-                <div>
-                  <dt>Llamados sin el bloqueo</dt>
-                  <dd>87</dd>
-                </div>
-                <div>
-                  <dt>Llamados con el bloqueo</dt>
-                  <dd>40</dd>
-                </div>
-              </dl>
-              <p className="paper-time">26 tests en total</p>
-            </div>
-          </div>
-        </section>
-      </div>
+      <section className="how" aria-labelledby="how-title">
+        <h2 id="how-title">Cómo está hecho</h2>
+        <p>
+          Lo difícil de un sistema de turnos es que dos ventanillas no llamen al
+          mismo ticket cuando piden el siguiente a la vez. Aquí lo resuelve una
+          sola consulta de PostgreSQL: cada ventanilla bloquea el primer ticket
+          libre y salta los que otra ya tomó.
+        </p>
+        <pre>
+          <code>{QUERY}</code>
+        </pre>
+        <p>
+          Un test lanza 10 ventanillas a la vez sobre 40 tickets contra una base
+          real. Sin la línea del bloqueo salen 87 llamados; con ella,
+          exactamente 40.
+        </p>
+        <p>
+          Cada cambio se avisa con NOTIFY de PostgreSQL y llega al navegador por
+          Server-Sent Events, así que funciona igual si el cambio lo hizo otro
+          servidor. La API es NestJS con TypeScript y SQL directo, el frontend
+          es React, y los 26 tests corren con Testcontainers en GitHub Actions.
+        </p>
+      </section>
     </main>
   );
 }
