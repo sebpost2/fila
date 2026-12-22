@@ -1,518 +1,556 @@
 /*
-  Information-sign blue, white sign lettering, and the three pastel papers that
-  rolls of queue tickets come in. Each service has its paper, and every ticket
-  is a stub of it that can be followed from the line to a window.
+  A printed public form: one navy ink and its tints, white paper, and one red
+  for what is happening right now (the ticket being called, and yours).
 */
-
 :root {
-  --blue: #1746c9;
-  --blue-deep: #0f318f;
-  --white: #ffffff;
-  --soft: #cfdaff;
-  --ink: #101010;
-  --rosado: #f7a8c4;
-  --amarillo: #f8dd4f;
-  --celeste: #a3def6;
-  --led: #ff3a2e;
-  --led-off: #33100d;
-  --glass: #190505;
-  --font: 'Overpass', 'Segoe UI', system-ui, sans-serif;
-  --mono: 'Overpass Mono', ui-monospace, Consolas, monospace;
-  /* Only the tickets move between board updates; the page itself stays put. */
+  --ink: #17233f;
+  --ink-hover: #26365c;
+  --ink-soft: #4a5570;
+  --rule: #c5ccdb;
+  --rule-strong: #8d98b2;
+  --band: #edf0f7;
+  --paper: #ffffff;
+  --red: #c4122f;
+  --on-dark: #ffffff;
+
+  --small: 0.9375rem;
+  --body: 1.0625rem;
+  --title: 1.375rem;
+  --edge: 0.75rem;
+
+  color-scheme: light;
+  scrollbar-color: var(--ink) var(--band);
+  /* Only tickets move between boards; the page itself does not cross-fade. */
   view-transition-name: none;
 }
 
-[data-service='P'] {
-  --paper: var(--rosado);
-}
-
-[data-service='C'] {
-  --paper: var(--amarillo);
-}
-
-[data-service='A'] {
-  --paper: var(--celeste);
-}
-
-*,
-*::before,
-*::after {
+* {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  background: var(--blue);
-  color: var(--white);
-  font: 400 1.0625rem/1.5 var(--font);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Archivo', system-ui, sans-serif;
+  font-size: var(--body);
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
 }
 
-main {
-  max-width: 72rem;
-  margin: 0 auto;
-  padding: 1.75rem 1.25rem 4rem;
+::selection {
+  background: var(--ink);
+  color: var(--on-dark);
+}
+
+:focus-visible {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
 }
 
 h1,
 h2,
 h3,
-p,
-ol {
+p {
   margin: 0;
 }
 
-h1 {
-  font-size: 4rem;
-  font-weight: 900;
-  line-height: 0.9;
-  letter-spacing: -0.01em;
+.wrap {
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: 0 1rem;
 }
 
-h2 {
-  margin-bottom: 0.9rem;
-  font-size: 1.5rem;
-  font-weight: 800;
-  line-height: 1.15;
-}
+/* Controls */
 
-h3 {
-  font-size: 1.0625rem;
+button {
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
   font-weight: 700;
-  line-height: 1.2;
+  cursor: pointer;
 }
 
-a {
-  color: inherit;
-  text-underline-offset: 3px;
+button:hover {
+  background: var(--band);
 }
 
-:focus-visible {
-  outline: 3px solid var(--amarillo);
-  outline-offset: 3px;
+button:active {
+  transform: translateY(1px);
 }
 
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+button:disabled {
+  opacity: 0.55;
+  cursor: progress;
 }
 
-.title {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.25rem 1.5rem;
+/* Second-rank actions: same shape, lighter frame. */
+button.quiet,
+.after button,
+.all button {
+  border-color: var(--rule-strong);
+  font-weight: 600;
 }
 
-header p {
-  max-width: 38rem;
-  margin-top: 0.9rem;
-  font-size: 1.1875rem;
-  line-height: 1.4;
+button.primary {
+  background: var(--ink);
+  color: var(--on-dark);
 }
 
-header + section {
-  margin-top: 1.75rem;
+button.primary:hover {
+  background: var(--ink-hover);
+  border-color: var(--ink-hover);
 }
 
-.hint {
-  margin-top: 0.75rem;
-  color: var(--soft);
-  font-size: 0.9375rem;
+.note {
+  color: var(--ink-soft);
+  font-size: var(--small);
 }
 
 .error {
-  margin-top: 0.75rem;
-  padding: 0.4rem 0.6rem;
-  background: var(--white);
-  color: #a3190f;
+  color: var(--red);
   font-weight: 700;
 }
 
-/* The sign on the wall */
+/* Top bar */
 
-.sign {
+.bar {
+  background: var(--ink);
+  color: var(--on-dark);
+}
+
+.bar .wrap {
   display: flex;
-  gap: 0.6rem;
-  padding: 0.6rem;
-  background: #0c0c0c;
-  border-radius: 10px;
-  --h: clamp(3.2rem, 14vw, 11rem);
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.75rem;
 }
 
-.readout {
-  display: grid;
-  gap: 0.5rem;
-  min-width: 0;
-  padding: 0.6rem 0.75rem 0.85rem;
-  background: var(--glass);
-  border-radius: 5px;
-}
-
-.readout:first-child {
-  flex: 1;
-}
-
-/* The white lettering printed on the plastic. */
-.silk {
-  color: #e8e8e8;
-  font-size: 0.6875rem;
-  font-weight: 700;
+.bar h1 {
+  font-size: 1.625rem;
+  font-weight: 800;
+  font-stretch: 125%;
   line-height: 1;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
 }
 
-.led {
+.signal {
   display: flex;
-  gap: calc(var(--h) * 0.1);
-  height: var(--h);
-}
-
-.led svg {
-  height: 100%;
-  overflow: visible;
-  transform: skewX(-5deg);
-}
-
-/* Unlit bars stay faintly visible, as they do behind red acrylic. */
-.led path {
-  fill: var(--led-off);
-}
-
-.led path.on {
-  fill: var(--led);
-  filter: drop-shadow(0 0 0.5px rgb(255 58 46 / 0.85));
-}
-
-.sign .led {
-  animation: called 1.8s steps(1, end) 1;
-}
-
-@keyframes called {
-  0%,
-  33%,
-  66% {
-    opacity: 0.15;
-  }
-  16%,
-  50%,
-  83%,
-  100% {
-    opacity: 1;
-  }
-}
-
-.status {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem 1.5rem;
-  margin-top: 0.75rem;
-  color: var(--soft);
-  font-size: 0.9375rem;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+  font-size: var(--small);
+  white-space: nowrap;
 }
 
 .signal::before {
   content: '';
-  display: inline-block;
-  width: 0.55rem;
-  height: 0.55rem;
-  margin-right: 0.45rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  border: 2px solid var(--on-dark);
   border-radius: 50%;
-  background: var(--soft);
 }
 
 .signal.on::before {
-  background: #5df08c;
+  background: var(--on-dark);
 }
 
-.voice {
+.lang {
   display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  cursor: pointer;
 }
 
-.voice input {
-  width: 1.05rem;
-  height: 1.05rem;
-  margin: 0;
-  accent-color: var(--amarillo);
+.lang button {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.625rem;
+  border-color: var(--on-dark);
+  border-radius: 0;
+  background: transparent;
+  color: var(--on-dark);
+  font-size: var(--small);
+  font-weight: 500;
 }
 
-/* Take a ticket, wait in the line, get called: left to right */
-
-.floor {
-  display: grid;
-  gap: 2.5rem;
-  margin-top: 2.5rem;
+.lang button:first-child {
+  border-radius: 6px 0 0 6px;
 }
 
-button {
-  min-height: 2.75rem;
-  padding: 0.45rem 0.8rem;
-  background: none;
-  border: 2px solid var(--white);
-  border-radius: 4px;
-  color: inherit;
-  font: inherit;
+.lang button:last-child {
+  border-left: 0;
+  border-radius: 0 6px 6px 0;
+}
+
+.lang button:hover {
+  background: var(--ink-hover);
+}
+
+.lang button[aria-pressed='true'] {
+  background: var(--on-dark);
+  color: var(--ink);
   font-weight: 700;
-  line-height: 1.2;
-  cursor: pointer;
 }
 
-button:hover:not(:disabled) {
-  background: var(--blue-deep);
+.bar :focus-visible {
+  outline-color: var(--on-dark);
 }
 
-button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
+/* Page */
+
+.lead {
+  max-width: 34ch;
+  margin: 1.5rem 0;
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.35;
 }
 
-button.primary,
-button.all {
-  background: var(--white);
-  color: var(--ink);
-}
-
-button.primary:hover:not(:disabled),
-button.all:hover:not(:disabled) {
-  background: var(--soft);
-}
-
-button.link {
-  justify-self: start;
-  min-height: 2.75rem;
-  padding: 0;
-  border: 0;
-  font-weight: 400;
-  text-align: left;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-button.link:hover:not(:disabled) {
-  background: none;
-}
-
-.dispenser {
+.layout {
   display: grid;
-  gap: 0.6rem;
-  align-content: start;
+  gap: 2.25rem;
 }
 
-.dispenser h2 {
-  margin-bottom: 0.3rem;
+.steps {
+  display: grid;
+  gap: 2.25rem;
 }
 
-/* Each button is the paper it prints on. */
-.service {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-height: 3.5rem;
-  background: var(--paper);
-  border-color: var(--paper);
-  color: var(--ink);
-  font-size: 1.125rem;
-  text-align: left;
+/* Now calling */
+
+.calling h2 {
+  padding: 1rem 1.25rem 0;
+  border-radius: 6px 6px 0 0;
+  background: var(--red);
+  color: var(--on-dark);
+  font-size: var(--body);
+  font-weight: 600;
 }
 
-.service:hover:not(:disabled) {
-  background: var(--paper);
-  border-color: var(--ink);
+.call {
+  padding: 0.25rem 1.25rem 1.25rem;
+  border-radius: 0 0 6px 6px;
+  background: var(--red);
+  color: var(--on-dark);
 }
 
-.service:active:not(:disabled) {
-  transform: translateY(2px);
+.call-code {
+  font-size: clamp(3.5rem, 19vw, 6rem);
+  font-weight: 800;
+  font-stretch: 112%;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+  animation: called 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.service b {
-  width: 1.4rem;
-  font-size: 2rem;
-  font-weight: 900;
-  line-height: 1;
+@keyframes called {
+  from {
+    opacity: 0;
+    transform: translateY(0.12em);
+  }
 }
 
-.mine-status:empty {
-  display: none;
+.call-where {
+  font-size: var(--title);
+  font-weight: 700;
 }
 
-.mine-status {
-  margin-top: 0.4rem;
+.call-empty {
+  padding-top: 0.25rem;
+  font-size: 2.25rem;
+  font-weight: 800;
+  font-stretch: 112%;
+  line-height: 1.15;
+}
+
+.call-hint {
+  margin-top: 0.375rem;
+}
+
+.calling h3 {
+  margin: 1.25rem 0 0.625rem;
+  font-size: var(--body);
+  font-weight: 700;
 }
 
 .line {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* A ticket torn off the roll, with the half-round bites on both sides. */
-.stub {
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  width: 5.25rem;
-  height: 3.5rem;
-  background: var(--paper, var(--white));
+.more {
+  color: var(--ink-soft);
+  font-size: var(--small);
+}
+
+.ticket {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.2rem 0.55rem;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--paper);
   color: var(--ink);
-  font-size: 1.3125rem;
-  font-weight: 900;
-  line-height: 1;
-  --bite: radial-gradient(circle 0.4rem, #0000 97%, #000);
-  /* Shifted half a ticket, the repeating gradient bites both edges. */
-  mask: var(--bite) 2.625rem 0 / 100% 100%;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   view-transition-class: ticket;
 }
 
-.stub small {
-  margin-top: 0.25rem;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
+.ticket small {
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
-.stub.mine {
+.ticket.mine {
+  border-color: var(--red);
+  background: var(--red);
+  color: var(--on-dark);
+}
+
+.today {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--rule);
+  color: var(--ink-soft);
+  font-size: var(--small);
+}
+
+/* Steps */
+
+.step h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem var(--edge);
+  border-top: 3px solid var(--ink);
+  background: var(--band);
+  font-size: var(--title);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 4px;
   background: var(--ink);
-  color: var(--paper, var(--white));
+  color: var(--on-dark);
+  font-size: 1.125rem;
+}
+
+.services {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.service {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.75rem;
+  padding: 0.5rem calc(var(--edge) - 2px);
+  text-align: left;
+}
+
+.letter {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  font-size: 1.375rem;
+  font-weight: 800;
+}
+
+.service-name {
+  font-size: 1.1875rem;
+  line-height: 1.2;
+}
+
+.service-count {
+  color: var(--ink-soft);
+  font-size: var(--small);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.step > .error {
+  margin-top: 0.75rem;
+}
+
+.mine-status {
+  min-height: 1.5em;
+  margin: 0.875rem 0;
+}
+
+.mine-status b {
+  color: var(--red);
 }
 
 .windows {
-  display: grid;
-  gap: 1.1rem;
-  align-content: start;
-}
-
-.windows h2 {
-  margin-bottom: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .window {
   display: grid;
-  grid-template-columns: 6.5rem 1fr;
-  gap: 0.4rem 0.9rem;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.875rem var(--edge);
+  border-bottom: 1px solid var(--rule);
 }
 
-.window h3,
-.window .hint,
-.window .error {
+.window h3 {
+  font-size: var(--body);
+  font-weight: 700;
+}
+
+.serving {
+  grid-column: 1;
+  min-height: 2.125rem;
+}
+
+.free {
+  color: var(--ink-soft);
+}
+
+.window .primary {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.after {
+  display: flex;
+  gap: 0.5rem;
+  grid-column: 1 / -1;
+  margin-top: 0.375rem;
+}
+
+.after button {
+  flex: 1;
+  min-height: 2.5rem;
+}
+
+.window > .note,
+.window > .error {
   grid-column: 1 / -1;
 }
 
-.window .hint,
-.window .error {
-  margin-top: 0;
-}
-
-/* Where the ticket being attended sits. */
-.slot {
-  display: grid;
-  place-items: center;
-  height: 6rem;
-  border: 2px dashed rgb(255 255 255 / 0.55);
-  border-radius: 4px;
-  color: var(--soft);
-  font-size: 0.9375rem;
-}
-
-.slot:has(.stub) {
-  border-color: transparent;
-}
-
-.slot .stub {
-  width: 6.5rem;
-  height: 4.4rem;
-  font-size: 1.625rem;
-  --bite: radial-gradient(circle 0.5rem, #0000 97%, #000);
-  mask: var(--bite) 3.25rem 0 / 100% 100%;
-}
-
-.actions {
+.all {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
-  align-content: center;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
 }
 
-.actions button {
-  flex: 1;
+.all + p {
+  margin-top: 0.5rem;
 }
 
-.actions .primary {
-  flex-basis: 100%;
+/* Footer */
+
+footer {
+  display: grid;
+  gap: 1rem;
+  margin-top: 3rem;
+  padding: 1.25rem 0 3rem;
+  border-top: 3px solid var(--ink);
 }
 
-.all {
-  margin-top: 0.4rem;
+footer p {
+  max-width: 65ch;
 }
 
-.windows > .hint {
-  margin-top: 0;
+.voice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
+  cursor: pointer;
 }
 
-/* The tickets travel; nothing else animates between board updates. */
-::view-transition-group(.ticket) {
-  animation-duration: 0.45s;
-  animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1);
+.voice input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--ink);
 }
+
+summary {
+  width: fit-content;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+details p {
+  margin-top: 0.75rem;
+}
+
+a {
+  color: var(--ink);
+  font-weight: 700;
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  color: var(--red);
+}
+
+/* A called ticket travels from the line to its window. */
 
 ::view-transition {
   pointer-events: none;
 }
 
-/* How it is built */
-
-.how {
-  margin-top: 3.5rem;
+::view-transition-group(.ticket) {
+  animation-duration: 0.45s;
 }
 
-.how p {
-  max-width: 40rem;
-}
+@media (min-width: 60rem) {
+  .wrap {
+    padding: 0 1.5rem;
+  }
 
-.how p + p,
-.how pre + p {
-  margin-top: 0.9rem;
-}
+  .lead {
+    max-width: none;
+    margin: 2rem 0;
+    font-size: 1.375rem;
+  }
 
-pre {
-  max-width: 46rem;
-  margin: 1rem 0 0;
-  padding: 1rem 1.1rem;
-  background: #0c0c0c;
-  border-radius: 6px;
-  color: #e8e8e8;
-  overflow-x: auto;
-  font: 0.875rem/1.55 var(--mono);
-}
-
-mark {
-  background: none;
-  color: var(--led);
-  font-weight: 700;
-}
-
-@media (min-width: 62rem) {
-  .floor {
-    grid-template-columns: 15rem 1fr 21rem;
+  .layout {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     gap: 3rem;
+    align-items: start;
+  }
+
+  .calling {
+    position: sticky;
+    top: 1.5rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sign .led {
+  .call-code {
     animation: none;
   }
 
-  .service:active:not(:disabled) {
+  button:active {
     transform: none;
   }
 }
