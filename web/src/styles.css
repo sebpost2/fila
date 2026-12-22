@@ -88,12 +88,6 @@ button:disabled {
   cursor: progress;
 }
 
-/* Second-rank actions: same shape, lighter frame. */
-details button {
-  border-color: var(--rule-strong);
-  font-weight: 600;
-}
-
 button.primary {
   background: var(--ink);
   color: var(--on-dark);
@@ -380,6 +374,16 @@ button.primary:hover {
   color: var(--red);
 }
 
+.why {
+  max-width: 65ch;
+  margin: 0.875rem 0;
+}
+
+.result {
+  margin-top: 0.875rem;
+  font-weight: 700;
+}
+
 .windows {
   margin: 0;
   padding: 0;
@@ -441,21 +445,6 @@ footer p {
   max-width: 65ch;
 }
 
-.voice {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: fit-content;
-  cursor: pointer;
-}
-
-.voice input {
-  width: 1.25rem;
-  height: 1.25rem;
-  margin: 0;
-  accent-color: var(--ink);
-}
-
 summary {
   width: fit-content;
   font-weight: 700;
@@ -464,12 +453,6 @@ summary {
 
 details > * + * {
   margin-top: 0.75rem;
-}
-
-.extra {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
 }
 
 a {

@@ -1,9 +1,10 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { Board, TicketView } from '../../src/queue/types.js';
 import { ApiError, api } from './api';
 
 const REPO_URL = 'https://github.com/sebpost2/fila';
+const AUTHOR = 'Sebastián Postigo';
 
 const es = {
   lead: 'Un sistema de turnos como el de un banco. Pruébalo: saca un ticket y llámalo.',
@@ -21,7 +22,11 @@ const es = {
   more: (n: number) => `y ${n} más`,
   step1: 'Saca un ticket',
   step2: 'Llama al siguiente',
-  arrive6: 'Hacer llegar 6 clientes',
+  step3: 'La prueba difícil',
+  step3Why: (n: number) =>
+    `Llegan ${n} clientes y las ${n} ventanillas llaman en el mismo instante. Cada una debe recibir un ticket distinto.`,
+  result: (codes: string[], distinct: boolean) =>
+    `Recibieron ${new Intl.ListFormat('es').format(codes)}. ${distinct ? 'Ninguno se repite.' : 'Un ticket se repitió.'}`,
   yourTicket: (code: string) => `Tu ticket es el ${code}.`,
   called: (where: string) => `Te toca. Pasa a ${where}.`,
   served: 'Ya te atendieron.',
@@ -32,7 +37,6 @@ const es = {
   free: 'Libre',
   callNext: 'Llamar siguiente',
   callAll: (n: number) => `Llamar desde las ${n} a la vez`,
-  callAllHint: 'Cada ventanilla recibe un ticket distinto.',
   nobodyWaiting: 'No hay nadie esperando.',
   window: (n: string) => `Ventanilla ${n}`,
   services: {
@@ -40,12 +44,9 @@ const es = {
     C: 'Caja',
     A: 'Atención al cliente',
   } as Record<string, string>,
-  voice: 'Anunciar con voz',
-  say: (code: string, window: string) => `Turno ${code}, ventanilla ${window}`,
   otherDevice: 'Ábrelo también en tu celular: los dos cambian a la vez.',
   proof:
     'Probado con 10 ventanillas llamando a la vez: ningún ticket se repite. 26 tests automáticos.',
-  extras: 'Más pruebas',
   how: '¿Cómo está hecho?',
   howBody: [
     'Lo difícil es que dos ventanillas no llamen al mismo ticket cuando piden el siguiente a la vez. Aquí lo impide la base de datos: cada ventanilla toma el primer ticket libre y salta los que otra ya tomó.',
@@ -53,6 +54,8 @@ const es = {
     'Hecho con NestJS, PostgreSQL y React, con 26 tests. Los cambios llegan en vivo a todas las pantallas.',
   ],
   code: 'Ver el código en GitHub',
+  builtBy: 'Hecho por',
+  portfolio: 'https://sebpostigo.vercel.app',
   tooFast: 'Vas muy rápido. Espera un minuto y vuelve a intentar.',
   failed: 'Algo salió mal. Intenta de nuevo.',
   offline: 'No se pudo conectar con el servidor.',
@@ -73,7 +76,11 @@ const en: typeof es = {
   more: (n) => `and ${n} more`,
   step1: 'Take a ticket',
   step2: 'Call the next one',
-  arrive6: 'Send in 6 customers',
+  step3: 'The hard case',
+  step3Why: (n) =>
+    `${n} customers arrive and all ${n} windows call in the same instant. Each one must get a different ticket.`,
+  result: (codes, distinct) =>
+    `They got ${new Intl.ListFormat('en').format(codes)}. ${distinct ? 'None is repeated.' : 'A ticket was repeated.'}`,
   yourTicket: (code) => `Your ticket is ${code}.`,
   called: (where) => `It is your turn. Go to ${where}.`,
   served: 'You have been served.',
@@ -83,16 +90,12 @@ const en: typeof es = {
   free: 'Free',
   callNext: 'Call next',
   callAll: (n) => `Call from all ${n} at once`,
-  callAllHint: 'Each window gets a different ticket.',
   nobodyWaiting: 'Nobody is waiting.',
   window: (n) => `Window ${n}`,
   services: { P: 'Priority', C: 'Cashier', A: 'Customer service' },
-  voice: 'Announce by voice',
-  say: (code, window) => `Ticket ${code}, window ${window}`,
   otherDevice: 'Open it on your phone too: both change at once.',
   proof:
     'Tested with 10 windows calling at once: no ticket is ever repeated. 26 automated tests.',
-  extras: 'More to try',
   how: 'How is it built?',
   howBody: [
     'The hard part is that two windows must not call the same ticket when they ask for the next one at once. The database prevents it: each window takes the first free ticket and skips the ones another already took.',
@@ -100,6 +103,8 @@ const en: typeof es = {
     'Built with NestJS, PostgreSQL and React, with 26 tests. Changes reach every screen live.',
   ],
   code: 'See the code on GitHub',
+  builtBy: 'Built by',
+  portfolio: 'https://sebpostigo.vercel.app/en',
   tooFast: 'Too fast. Wait a minute and try again.',
   failed: 'Something went wrong. Try again.',
   offline: 'Could not reach the server.',
@@ -313,7 +318,11 @@ function Take(props: {
   );
 }
 
-function Window(props: { counter: Board['counters'][number]; mine?: string }) {
+function Window(props: {
+  counter: Board['counters'][number];
+  mine?: string;
+  onCalled: () => void;
+}) {
   const { counter } = props;
   const t = useText();
   const [idle, setIdle] = useState(false);
@@ -324,6 +333,7 @@ function Window(props: { counter: Board['counters'][number]; mine?: string }) {
     run(async () => {
       const { ticket } = await api.next(counter.id);
       setIdle(!ticket);
+      if (ticket) props.onCalled();
     });
 
   return (
@@ -354,14 +364,15 @@ function Window(props: { counter: Board['counters'][number]; mine?: string }) {
   );
 }
 
-/** Step 2 arrives once the visitor has a ticket; on a phone it lands below the fold. */
+/** Each step arrives when the one before is done; on a phone it lands below the fold. */
 const reveal = (el: HTMLElement | null) =>
   el?.scrollIntoView({
     behavior: reducedMotion.matches ? 'auto' : 'smooth',
     block: 'nearest',
   });
 
-function Windows({ board, mine }: { board: Board; mine?: string }) {
+function Windows(props: { board: Board; mine?: string; onCalled: () => void }) {
+  const { board, mine } = props;
   const t = useText();
   return (
     <section className="step" aria-labelledby="serve-title" ref={reveal}>
@@ -371,69 +382,58 @@ function Windows({ board, mine }: { board: Board; mine?: string }) {
       </h2>
       <ul className="windows">
         {board.counters.map((c) => (
-          <Window key={c.id} counter={c} mine={mine} />
+          <Window
+            key={c.id}
+            counter={c}
+            mine={mine}
+            onCalled={props.onCalled}
+          />
         ))}
       </ul>
     </section>
   );
 }
 
-/** What a second look is for, kept closed so the first one stays simple. */
-function Extras(props: {
-  board: Board;
-  voice: boolean;
-  onVoice: (on: boolean) => void;
-}) {
-  const { board } = props;
+/** The case a queue has to survive: every counter asking for the next ticket at once. */
+function Together({ board }: { board: Board }) {
   const t = useText();
-  const [idle, setIdle] = useState(false);
+  const [codes, setCodes] = useState<string[] | null>(null);
   const { busy, error, run } = useAction();
+  const count = board.counters.length;
 
-  const simulate = () =>
+  const test = () =>
     run(async () => {
-      setIdle(false);
-      for (let i = 0; i < 6; i++)
+      for (let i = 0; i < count; i++)
         await api.take(board.services[i % board.services.length].id);
-    });
-  // Every counter asks for the next ticket in the same instant.
-  const callAll = () =>
-    run(async () => {
       const calls = await Promise.all(
         board.counters.map((c) => api.next(c.id)),
       );
-      setIdle(!calls.some((c) => c.ticket));
+      setCodes(calls.flatMap((c) => (c.ticket ? [c.ticket.code] : [])));
     });
 
   return (
-    <details>
-      <summary>{t.extras}</summary>
-      <div className="extra">
-        <button disabled={busy} onClick={() => void simulate()}>
-          {t.arrive6}
-        </button>
-        <button disabled={busy} onClick={() => void callAll()}>
-          {t.callAll(board.counters.length)}
-        </button>
-      </div>
-      {(error || idle) && (
-        <p
-          className={error ? 'error' : 'note'}
-          role={error ? 'alert' : 'status'}
-        >
-          {error || t.nobodyWaiting}
+    <section className="step" aria-labelledby="together-title" ref={reveal}>
+      <h2 id="together-title">
+        <span className="num">3</span>
+        {t.step3}
+      </h2>
+      <p className="why">{t.step3Why(count)}</p>
+      <button className="primary" disabled={busy} onClick={() => void test()}>
+        {t.callAll(count)}
+      </button>
+      {error && (
+        <p className="error" role="alert">
+          {error}
         </p>
       )}
-      <p className="note">{t.callAllHint}</p>
-      <label className="voice">
-        <input
-          type="checkbox"
-          checked={props.voice}
-          onChange={(e) => props.onVoice(e.target.checked)}
-        />
-        {t.voice}
-      </label>
-      <p>{t.otherDevice}</p>
-    </details>
+      {codes && !error && (
+        <p className="result" role="status">
+          {codes.length
+            ? t.result(codes, new Set(codes).size === codes.length)
+            : t.nobodyWaiting}
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -442,7 +442,7 @@ export function App() {
   const t = TEXT[lang];
   const { board, live } = useBoard();
   const [ticket, setTicket] = useState<TicketView | null>(null);
-  const [voice, setVoice] = useState(false);
+  const [called, setCalled] = useState(false);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -466,24 +466,6 @@ export function App() {
       stale = true;
     };
   }, [board, ticketId, status]);
-
-  // Say the call out loud, like the speaker in a waiting room.
-  const lastCall = useRef<string | null | undefined>(undefined);
-  useEffect(() => {
-    if (!board) return;
-    const latest = board.recent[0];
-    const at = latest?.calledAt ?? null;
-    const isNew =
-      lastCall.current !== undefined && at !== null && at !== lastCall.current;
-    lastCall.current = at;
-    if (isNew && voice && 'speechSynthesis' in window) {
-      const words = new SpeechSynthesisUtterance(
-        t.say(latest.ticket.replace(/-0*/, ' '), windowNumber(latest.counter)),
-      );
-      words.lang = lang;
-      speechSynthesis.speak(words);
-    }
-  }, [board, voice, t, lang]);
 
   return (
     <Words value={t}>
@@ -516,7 +498,14 @@ export function App() {
             <NowCalling board={board} mine={ticket?.code} />
             <div className="steps">
               <Take board={board} ticket={ticket} onTicket={setTicket} />
-              {ticket && <Windows board={board} mine={ticket.code} />}
+              {ticket && (
+                <Windows
+                  board={board}
+                  mine={ticket.code}
+                  onCalled={() => setCalled(true)}
+                />
+              )}
+              {called && <Together board={board} />}
             </div>
           </div>
         ) : (
@@ -529,13 +518,16 @@ export function App() {
           <p className="proof">
             {t.proof} <a href={REPO_URL}>{t.code}</a>
           </p>
-          {board && <Extras board={board} voice={voice} onVoice={setVoice} />}
+          <p>{t.otherDevice}</p>
           <details>
             <summary>{t.how}</summary>
             {t.howBody.map((paragraph) => (
               <p key={paragraph}>{paragraph}</p>
             ))}
           </details>
+          <p>
+            {t.builtBy} <a href={t.portfolio}>{AUTHOR}</a>
+          </p>
         </footer>
       </main>
     </Words>
