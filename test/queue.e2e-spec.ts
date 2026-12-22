@@ -315,6 +315,7 @@ describe('the board', () => {
     expect(body.recent).toMatchObject([
       { ticket: 'C-001', counter: 'Ventanilla 2' },
     ]);
+    expect(body.queue).toEqual(['C-002', 'A-001']);
     expect(body.stats).toMatchObject({ waiting: 2, served: 0 });
   });
 

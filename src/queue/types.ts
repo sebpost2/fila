@@ -26,5 +26,7 @@ export interface Board {
   }[];
   /** Latest calls of the day, newest first. */
   recent: { ticket: string; counter: string; calledAt: string }[];
+  /** Waiting tickets in the order they will be called, the first 30. */
+  queue: string[];
   stats: { waiting: number; served: number; avgWaitSeconds: number | null };
 }

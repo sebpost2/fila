@@ -132,7 +132,7 @@ export class QueueService {
   /** Everything the public screen shows, for today. */
   async board(): Promise<Board> {
     const db = this.db.pool;
-    const [services, counters, recent, stats] = await Promise.all([
+    const [services, counters, recent, stats, queue] = await Promise.all([
       db.query<{ id: number; prefix: string; name: string; waiting: number }>(
         `SELECT s.id, s.prefix, s.name, count(t.id)::int AS waiting
          FROM services s
@@ -178,6 +178,14 @@ export class QueueService {
          FROM tickets
          WHERE day = fila_today()`,
       ),
+      // Same order as callNext, so the page shows the line as it will be called.
+      db.query<{ prefix: string; number: number }>(
+        `SELECT s.prefix, w.number
+         FROM tickets w JOIN services s ON s.id = w.service_id
+         WHERE w.day = fila_today() AND w.status = 'waiting'
+         ORDER BY s.priority DESC, w.created_at, w.number
+         LIMIT 30`,
+      ),
     ]);
     return {
       services: services.rows,
@@ -193,6 +201,7 @@ export class QueueService {
         counter: r.counter,
         calledAt: r.called_at.toISOString(),
       })),
+      queue: queue.rows.map((w) => ticketCode(w.prefix, w.number)),
       stats: {
         waiting: stats.rows[0].waiting,
         served: stats.rows[0].served,

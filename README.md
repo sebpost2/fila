@@ -61,7 +61,7 @@ PostgreSQL, so it reaches every screen even when another instance made it.
 
 | Method | Path | What it does |
 | --- | --- | --- |
-| `GET` | `/api/board` | Waiting counts, what each counter is attending, latest calls |
+| `GET` | `/api/board` | The line in calling order, what each counter is attending, latest calls |
 | `GET` | `/api/board/stream` | The same board as Server-Sent Events, on every change |
 | `POST` | `/api/tickets` | Take a ticket: `{ "serviceId": 2 }` |
 | `GET` | `/api/tickets/:id` | A ticket's status, how many are ahead, estimated wait |
