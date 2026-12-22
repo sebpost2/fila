@@ -1,0 +1,513 @@
+:root {
+  --wall: #e8edef;
+  --ink: #152033;
+  --muted: #55627a;
+  --line: #c6d0d7;
+  --panel: #f6f8f9;
+  --paper: #ffffff;
+  --screen: #10244a;
+  --screen-cell: #1a3261;
+  --screen-text: #dce6f7;
+  --screen-muted: #9db0d2;
+  --call: #ffc53d;
+  --danger: #a3261b;
+  --focus: #2f6fed;
+  --display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --text: 'Barlow', system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--wall);
+  color: var(--ink);
+  font: 400 1.0625rem/1.5 var(--text);
+}
+
+main {
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem 4rem;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Intro */
+
+.intro {
+  max-width: 42rem;
+  margin-bottom: 2rem;
+}
+
+.intro h1 {
+  font: 700 4rem/0.9 var(--display);
+  letter-spacing: -0.01em;
+  margin-bottom: 0.75rem;
+}
+
+.intro .tip {
+  margin-top: 0.5rem;
+  color: var(--muted);
+}
+
+.loading {
+  padding: 4rem 0;
+  color: var(--muted);
+}
+
+/* The call screen */
+
+.screen {
+  background: var(--screen);
+  color: var(--screen-text);
+  border-radius: 18px;
+  padding: 1.25rem 1.5rem 1.5rem;
+  box-shadow:
+    0 0 0 6px #0a1a38,
+    0 24px 40px -24px rgb(16 36 74 / 0.55);
+}
+
+.screen-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  font-size: 0.9375rem;
+  color: var(--screen-muted);
+}
+
+.signal::before {
+  content: '';
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background: var(--screen-muted);
+}
+
+.signal.on::before {
+  background: #4fd67b;
+}
+
+.voice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.voice input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--call);
+}
+
+.screen-main {
+  display: grid;
+  gap: 1.5rem;
+  padding: 1.5rem 0;
+}
+
+.call-label {
+  font: 600 1.5rem/1 var(--display);
+  color: var(--screen-muted);
+}
+
+.call-code {
+  font: 700 clamp(5.5rem, 21vw, 12rem) / 0.88 var(--display);
+  color: var(--call);
+  letter-spacing: 0.01em;
+  animation: called 1.8s steps(1, end) 1;
+}
+
+@keyframes called {
+  0%,
+  33%,
+  66% {
+    opacity: 0.12;
+  }
+  16%,
+  50%,
+  83%,
+  100% {
+    opacity: 1;
+  }
+}
+
+.call-where {
+  font: 600 clamp(1.75rem, 5vw, 2.75rem) / 1.1 var(--display);
+  margin-top: 0.5rem;
+}
+
+.call-empty {
+  font: 600 clamp(2rem, 6vw, 3.25rem) / 1.05 var(--display);
+  max-width: 14ch;
+}
+
+.call-hint {
+  margin-top: 0.75rem;
+  color: var(--screen-muted);
+  max-width: 30ch;
+}
+
+.counters {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+  align-content: center;
+}
+
+.counters li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.6rem 1rem;
+  border-radius: 10px;
+  background: var(--screen-cell);
+}
+
+.counters strong {
+  font: 600 1.75rem/1 var(--display);
+  color: var(--screen-muted);
+}
+
+.counters .busy strong {
+  color: var(--call);
+}
+
+.screen-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 1rem 1.5rem;
+  margin: 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--screen-cell);
+}
+
+.screen-stats dt {
+  font-size: 0.9375rem;
+  color: var(--screen-muted);
+}
+
+.screen-stats dd {
+  margin: 0;
+  font: 600 1.5rem/1.2 var(--display);
+}
+
+/* Kiosk and counter */
+
+.desk {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+
+.panel {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  padding: 1.5rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.panel h2 {
+  font: 700 2rem/1 var(--display);
+}
+
+.panel-lead {
+  margin-top: -0.5rem;
+  color: var(--muted);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+button:not(:disabled):active {
+  transform: translateY(1px);
+}
+
+.services {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.service {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.5rem 1rem 0.5rem 0.5rem;
+  text-align: left;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+}
+
+.service-letter {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 8px;
+  background: var(--screen);
+  color: var(--call);
+  font: 700 2rem/1 var(--display);
+}
+
+.service-name {
+  font-weight: 600;
+}
+
+.service-waiting {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.btn {
+  min-height: 3rem;
+  padding: 0.7rem 1rem;
+  font-weight: 600;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+}
+
+.btn.primary {
+  min-height: 3.75rem;
+  background: var(--ink);
+  color: #fff;
+  font-size: 1.1875rem;
+}
+
+.btn.quiet {
+  justify-self: start;
+  min-height: 2.75rem;
+  background: transparent;
+  border: 1px dashed var(--muted);
+  font-weight: 500;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.error {
+  color: var(--danger);
+  font-weight: 500;
+}
+
+.note {
+  color: var(--muted);
+}
+
+.fine {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+/* The printed ticket */
+
+.paper-wrap {
+  justify-self: start;
+  filter: drop-shadow(0 6px 10px rgb(21 32 51 / 0.18));
+}
+
+.paper {
+  width: 15rem;
+  padding: 1rem 1.25rem 1.75rem;
+  background: var(--paper);
+  text-align: center;
+  /* Torn-off edge of a roll of thermal paper. */
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%;
+}
+
+.paper-brand {
+  font: 600 1.125rem/1 var(--display);
+  padding-bottom: 0.6rem;
+  border-bottom: 1px dashed var(--muted);
+}
+
+.paper-code {
+  font: 700 4.75rem/1 var(--display);
+  padding-top: 0.6rem;
+}
+
+.paper-service {
+  font-weight: 600;
+}
+
+.paper-status {
+  margin: 0.75rem -0.5rem 0;
+  padding: 0.5rem;
+  border-radius: 4px;
+  background: var(--wall);
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.paper.called .paper-status {
+  background: var(--call);
+  font-weight: 600;
+}
+
+.paper-time {
+  margin-top: 0.6rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* Counter */
+
+.seg {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.seg label {
+  flex: 1;
+  padding: 0.65rem 0.25rem;
+  text-align: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.seg label + label {
+  border-left: 2px solid var(--ink);
+}
+
+.seg input {
+  position: absolute;
+  opacity: 0;
+}
+
+.seg label:has(input:checked) {
+  background: var(--ink);
+  color: #fff;
+}
+
+.seg label:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: -5px;
+}
+
+.attending {
+  font: 600 1.5rem/1.2 var(--display);
+  color: var(--muted);
+}
+
+.attending strong {
+  font-size: 2.5rem;
+  color: var(--ink);
+}
+
+/* What is behind it */
+
+.how {
+  margin-top: 3.5rem;
+}
+
+.how h2 {
+  font: 700 2rem/1 var(--display);
+  margin-bottom: 1.25rem;
+}
+
+.how-grid {
+  display: grid;
+  gap: 1.75rem 2.5rem;
+}
+
+.how h3 {
+  font: 600 1.0625rem/1.3 var(--text);
+  margin-bottom: 0.35rem;
+}
+
+.how p {
+  color: var(--muted);
+  max-width: 34rem;
+}
+
+.how p + p {
+  margin-top: 0.5rem;
+  color: var(--ink);
+}
+
+@media (min-width: 48rem) {
+  .screen {
+    padding: 1.5rem 2.25rem 2rem;
+  }
+
+  .screen-main {
+    grid-template-columns: 1.4fr 1fr;
+    gap: 2.5rem;
+    padding: 2rem 0 2.25rem;
+  }
+
+  .desk {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .how-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .call-code {
+    animation: none;
+  }
+
+  button:not(:disabled):active {
+    transform: none;
+  }
+}
