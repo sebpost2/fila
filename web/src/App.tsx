@@ -206,7 +206,10 @@ function Ticket({ code, tag }: { code: string; tag?: string }) {
 function NowCalling({ board, mine }: { board: Board; mine?: string }) {
   const t = useText();
   const latest = board.recent[0];
-  const hidden = board.stats.waiting - board.queue.length;
+  // A long line is shown by its head, plus the visitor's own ticket wherever it stands.
+  const shown = board.queue.slice(0, 5);
+  if (mine && board.queue.indexOf(mine) >= shown.length) shown.push(mine);
+  const hidden = board.stats.waiting - shown.length;
   return (
     <section className="calling" aria-labelledby="calling-title">
       <h2 id="calling-title">{t.nowCalling}</h2>
@@ -229,11 +232,11 @@ function NowCalling({ board, mine }: { board: Board; mine?: string }) {
         )}
       </div>
 
-      {board.queue.length > 0 && (
+      {shown.length > 0 && (
         <>
           <h3>{t.waiting(board.stats.waiting)}</h3>
           <ol className="line">
-            {board.queue.map((code, i) => (
+            {shown.map((code, i) => (
               <li key={code}>
                 <Ticket
                   code={code}
