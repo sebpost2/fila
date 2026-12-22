@@ -89,9 +89,7 @@ button:disabled {
 }
 
 /* Second-rank actions: same shape, lighter frame. */
-button.quiet,
-.after button,
-.all button {
+details button {
   border-color: var(--rule-strong);
   font-weight: 600;
 }
@@ -314,14 +312,6 @@ button.primary:hover {
   color: var(--on-dark);
 }
 
-.today {
-  margin-top: 1rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--rule);
-  color: var(--ink-soft);
-  font-size: var(--small);
-}
-
 /* Steps */
 
 .step h2 {
@@ -356,10 +346,12 @@ button.primary:hover {
 
 .service {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto 1fr;
   align-items: center;
   gap: 0.75rem;
   min-height: 3.75rem;
+  font-size: 1.1875rem;
+  line-height: 1.2;
   padding: 0.5rem calc(var(--edge) - 2px);
   text-align: left;
 }
@@ -375,25 +367,13 @@ button.primary:hover {
   font-weight: 800;
 }
 
-.service-name {
-  font-size: 1.1875rem;
-  line-height: 1.2;
-}
-
-.service-count {
-  color: var(--ink-soft);
-  font-size: var(--small);
-  font-weight: 500;
-  white-space: nowrap;
-}
-
 .step > .error {
   margin-top: 0.75rem;
 }
 
 .mine-status {
   min-height: 1.5em;
-  margin: 0.875rem 0;
+  margin-top: 0.875rem;
 }
 
 .mine-status b {
@@ -434,33 +414,9 @@ button.primary:hover {
   grid-row: 1 / span 2;
 }
 
-.after {
-  display: flex;
-  gap: 0.5rem;
-  grid-column: 1 / -1;
-  margin-top: 0.375rem;
-}
-
-.after button {
-  flex: 1;
-  min-height: 2.5rem;
-}
-
 .window > .note,
 .window > .error {
   grid-column: 1 / -1;
-}
-
-.all {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1rem;
-  margin-top: 1rem;
-}
-
-.all + p {
-  margin-top: 0.5rem;
 }
 
 /* Footer */
@@ -498,8 +454,14 @@ summary {
   cursor: pointer;
 }
 
-details p {
+details > * + * {
   margin-top: 0.75rem;
+}
+
+.extra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 a {

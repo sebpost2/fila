@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import type { Board, Outcome, TicketView } from '../../src/queue/types.js';
+import type { Board, TicketView } from '../../src/queue/types.js';
 import { ApiError, api } from './api';
 
 const REPO_URL = 'https://github.com/sebpost2/fila';
@@ -15,19 +15,10 @@ const es = {
   nobodyYet: 'Todavía nadie',
   nobodyHint: 'Saca un ticket y llámalo desde una ventanilla.',
   waiting: (n: number) =>
-    n === 0
-      ? 'Nadie esperando'
-      : n === 1
-        ? '1 persona esperando'
-        : `${n} personas esperando`,
-  waitingShort: (n: number) => `${n} esperando`,
+    n === 1 ? '1 persona esperando' : `${n} personas esperando`,
   next: 'sigue',
   yours: 'tuyo',
   more: (n: number) => `y ${n} más`,
-  today: (served: number, wait: string) =>
-    `Atendidos hoy: ${served}. Espera promedio: ${wait}.`,
-  noData: 'sin datos aún',
-  underMinute: 'menos de 1 min',
   step1: 'Saca un ticket',
   step2: 'Llama al siguiente',
   arrive6: 'Hacer llegar 6 clientes',
@@ -40,8 +31,6 @@ const es = {
     `Tienes ${n} delante, unos ${minutes} min.`,
   free: 'Libre',
   callNext: 'Llamar siguiente',
-  markServed: 'Atendido',
-  markNoShow: 'No vino',
   callAll: (n: number) => `Llamar desde las ${n} a la vez`,
   callAllHint: 'Cada ventanilla recibe un ticket distinto.',
   nobodyWaiting: 'No hay nadie esperando.',
@@ -54,6 +43,7 @@ const es = {
   voice: 'Anunciar con voz',
   say: (code: string, window: string) => `Turno ${code}, ventanilla ${window}`,
   otherDevice: 'Ábrelo también en tu celular: los dos cambian a la vez.',
+  extras: 'Más pruebas',
   how: '¿Cómo está hecho?',
   howBody: [
     'Lo difícil es que dos ventanillas no llamen al mismo ticket cuando piden el siguiente a la vez. Aquí lo impide la base de datos: cada ventanilla toma el primer ticket libre y salta los que otra ya tomó.',
@@ -75,19 +65,10 @@ const en: typeof es = {
   nowCalling: 'Now calling',
   nobodyYet: 'Nobody yet',
   nobodyHint: 'Take a ticket and call it from a window.',
-  waiting: (n) =>
-    n === 0
-      ? 'Nobody waiting'
-      : n === 1
-        ? '1 person waiting'
-        : `${n} people waiting`,
-  waitingShort: (n) => `${n} waiting`,
+  waiting: (n) => (n === 1 ? '1 person waiting' : `${n} people waiting`),
   next: 'next',
   yours: 'yours',
   more: (n) => `and ${n} more`,
-  today: (served, wait) => `Served today: ${served}. Average wait: ${wait}.`,
-  noData: 'no data yet',
-  underMinute: 'under 1 min',
   step1: 'Take a ticket',
   step2: 'Call the next one',
   arrive6: 'Send in 6 customers',
@@ -99,8 +80,6 @@ const en: typeof es = {
   ahead: (n, minutes) => `${n} ahead of you, about ${minutes} min.`,
   free: 'Free',
   callNext: 'Call next',
-  markServed: 'Served',
-  markNoShow: 'No-show',
   callAll: (n) => `Call from all ${n} at once`,
   callAllHint: 'Each window gets a different ticket.',
   nobodyWaiting: 'Nobody is waiting.',
@@ -109,6 +88,7 @@ const en: typeof es = {
   voice: 'Announce by voice',
   say: (code, window) => `Ticket ${code}, window ${window}`,
   otherDevice: 'Open it on your phone too: both change at once.',
+  extras: 'More to try',
   how: 'How is it built?',
   howBody: [
     'The hard part is that two windows must not call the same ticket when they ask for the next one at once. The database prevents it: each window takes the first free ticket and skips the ones another already took.',
@@ -227,7 +207,6 @@ function NowCalling({ board, mine }: { board: Board; mine?: string }) {
   const t = useText();
   const latest = board.recent[0];
   const hidden = board.stats.waiting - board.queue.length;
-  const wait = board.stats.avgWaitSeconds;
   return (
     <section className="calling" aria-labelledby="calling-title">
       <h2 id="calling-title">{t.nowCalling}</h2>
@@ -250,30 +229,22 @@ function NowCalling({ board, mine }: { board: Board; mine?: string }) {
         )}
       </div>
 
-      <h3>{t.waiting(board.stats.waiting)}</h3>
       {board.queue.length > 0 && (
-        <ol className="line">
-          {board.queue.map((code, i) => (
-            <li key={code}>
-              <Ticket
-                code={code}
-                tag={code === mine ? t.yours : i === 0 ? t.next : undefined}
-              />
-            </li>
-          ))}
-          {hidden > 0 && <li className="more">{t.more(hidden)}</li>}
-        </ol>
+        <>
+          <h3>{t.waiting(board.stats.waiting)}</h3>
+          <ol className="line">
+            {board.queue.map((code, i) => (
+              <li key={code}>
+                <Ticket
+                  code={code}
+                  tag={code === mine ? t.yours : i === 0 ? t.next : undefined}
+                />
+              </li>
+            ))}
+            {hidden > 0 && <li className="more">{t.more(hidden)}</li>}
+          </ol>
+        </>
       )}
-      <p className="today">
-        {t.today(
-          board.stats.served,
-          wait === null
-            ? t.noData
-            : wait < 60
-              ? t.underMinute
-              : `${Math.round(wait / 60)} min`,
-        )}
-      </p>
     </section>
   );
 }
@@ -289,11 +260,6 @@ function Take(props: {
 
   const take = (serviceId: number) =>
     run(async () => props.onTicket(await api.take(serviceId)));
-  const simulate = () =>
-    run(async () => {
-      for (let i = 0; i < 6; i++)
-        await api.take(board.services[i % board.services.length].id);
-    });
 
   const status = (mine: TicketView) => {
     if (mine.status === 'called')
@@ -320,10 +286,7 @@ function Take(props: {
             <span className="letter" aria-hidden="true">
               {s.prefix}
             </span>
-            <span className="service-name">
-              {t.services[s.prefix] ?? s.name}
-            </span>
-            <span className="service-count">{t.waitingShort(s.waiting)}</span>
+            {t.services[s.prefix] ?? s.name}
           </button>
         ))}
       </div>
@@ -339,9 +302,6 @@ function Take(props: {
           </>
         )}
       </p>
-      <button className="quiet" disabled={busy} onClick={() => void simulate()}>
-        {t.arrive6}
-      </button>
     </section>
   );
 }
@@ -352,15 +312,11 @@ function Window(props: { counter: Board['counters'][number]; mine?: string }) {
   const [idle, setIdle] = useState(false);
   const { busy, error, run } = useAction();
 
+  // Calling the next ticket also closes the one this window was attending.
   const next = () =>
     run(async () => {
       const { ticket } = await api.next(counter.id);
       setIdle(!ticket);
-    });
-  const finish = (outcome: Outcome) =>
-    run(async () => {
-      await api.finish(counter.id, outcome);
-      setIdle(false);
     });
 
   return (
@@ -379,16 +335,6 @@ function Window(props: { counter: Board['counters'][number]; mine?: string }) {
       <button className="primary" disabled={busy} onClick={() => void next()}>
         {t.callNext}
       </button>
-      {counter.ticket && (
-        <div className="after">
-          <button disabled={busy} onClick={() => void finish('served')}>
-            {t.markServed}
-          </button>
-          <button disabled={busy} onClick={() => void finish('no_show')}>
-            {t.markNoShow}
-          </button>
-        </div>
-      )}
       {(error || idle) && (
         <p
           className={error ? 'error' : 'note'}
@@ -401,11 +347,47 @@ function Window(props: { counter: Board['counters'][number]; mine?: string }) {
   );
 }
 
+/** Step 2 arrives once the visitor has a ticket; on a phone it lands below the fold. */
+const reveal = (el: HTMLElement | null) =>
+  el?.scrollIntoView({
+    behavior: reducedMotion.matches ? 'auto' : 'smooth',
+    block: 'nearest',
+  });
+
 function Windows({ board, mine }: { board: Board; mine?: string }) {
+  const t = useText();
+  return (
+    <section className="step" aria-labelledby="serve-title" ref={reveal}>
+      <h2 id="serve-title">
+        <span className="num">2</span>
+        {t.step2}
+      </h2>
+      <ul className="windows">
+        {board.counters.map((c) => (
+          <Window key={c.id} counter={c} mine={mine} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** What a second look is for, kept closed so the first one stays simple. */
+function Extras(props: {
+  board: Board;
+  voice: boolean;
+  onVoice: (on: boolean) => void;
+}) {
+  const { board } = props;
   const t = useText();
   const [idle, setIdle] = useState(false);
   const { busy, error, run } = useAction();
 
+  const simulate = () =>
+    run(async () => {
+      setIdle(false);
+      for (let i = 0; i < 6; i++)
+        await api.take(board.services[i % board.services.length].id);
+    });
   // Every counter asks for the next ticket in the same instant.
   const callAll = () =>
     run(async () => {
@@ -416,21 +398,15 @@ function Windows({ board, mine }: { board: Board; mine?: string }) {
     });
 
   return (
-    <section className="step" aria-labelledby="serve-title">
-      <h2 id="serve-title">
-        <span className="num">2</span>
-        {t.step2}
-      </h2>
-      <ul className="windows">
-        {board.counters.map((c) => (
-          <Window key={c.id} counter={c} mine={mine} />
-        ))}
-      </ul>
-      <div className="all">
+    <details>
+      <summary>{t.extras}</summary>
+      <div className="extra">
+        <button disabled={busy} onClick={() => void simulate()}>
+          {t.arrive6}
+        </button>
         <button disabled={busy} onClick={() => void callAll()}>
           {t.callAll(board.counters.length)}
         </button>
-        <p className="note">{t.callAllHint}</p>
       </div>
       {(error || idle) && (
         <p
@@ -440,7 +416,17 @@ function Windows({ board, mine }: { board: Board; mine?: string }) {
           {error || t.nobodyWaiting}
         </p>
       )}
-    </section>
+      <p className="note">{t.callAllHint}</p>
+      <label className="voice">
+        <input
+          type="checkbox"
+          checked={props.voice}
+          onChange={(e) => props.onVoice(e.target.checked)}
+        />
+        {t.voice}
+      </label>
+      <p>{t.otherDevice}</p>
+    </details>
   );
 }
 
@@ -523,7 +509,7 @@ export function App() {
             <NowCalling board={board} mine={ticket?.code} />
             <div className="steps">
               <Take board={board} ticket={ticket} onTicket={setTicket} />
-              <Windows board={board} mine={ticket?.code} />
+              {ticket && <Windows board={board} mine={ticket.code} />}
             </div>
           </div>
         ) : (
@@ -533,15 +519,7 @@ export function App() {
         )}
 
         <footer>
-          <p>{t.otherDevice}</p>
-          <label className="voice">
-            <input
-              type="checkbox"
-              checked={voice}
-              onChange={(e) => setVoice(e.target.checked)}
-            />
-            {t.voice}
-          </label>
+          {board && <Extras board={board} voice={voice} onVoice={setVoice} />}
           <details>
             <summary>{t.how}</summary>
             {t.howBody.map((paragraph) => (
