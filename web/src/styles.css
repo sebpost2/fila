@@ -429,6 +429,14 @@ footer {
   border-top: 3px solid var(--ink);
 }
 
+.proof {
+  font-weight: 600;
+}
+
+.proof a {
+  white-space: nowrap;
+}
+
 footer p {
   max-width: 65ch;
 }

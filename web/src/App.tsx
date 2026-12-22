@@ -43,6 +43,8 @@ const es = {
   voice: 'Anunciar con voz',
   say: (code: string, window: string) => `Turno ${code}, ventanilla ${window}`,
   otherDevice: 'Ábrelo también en tu celular: los dos cambian a la vez.',
+  proof:
+    'Probado con 10 ventanillas llamando a la vez: ningún ticket se repite. 26 tests automáticos.',
   extras: 'Más pruebas',
   how: '¿Cómo está hecho?',
   howBody: [
@@ -88,6 +90,8 @@ const en: typeof es = {
   voice: 'Announce by voice',
   say: (code, window) => `Ticket ${code}, window ${window}`,
   otherDevice: 'Open it on your phone too: both change at once.',
+  proof:
+    'Tested with 10 windows calling at once: no ticket is ever repeated. 26 automated tests.',
   extras: 'More to try',
   how: 'How is it built?',
   howBody: [
@@ -522,15 +526,15 @@ export function App() {
         )}
 
         <footer>
+          <p className="proof">
+            {t.proof} <a href={REPO_URL}>{t.code}</a>
+          </p>
           {board && <Extras board={board} voice={voice} onVoice={setVoice} />}
           <details>
             <summary>{t.how}</summary>
             {t.howBody.map((paragraph) => (
               <p key={paragraph}>{paragraph}</p>
             ))}
-            <p>
-              <a href={REPO_URL}>{t.code}</a>
-            </p>
           </details>
         </footer>
       </main>
