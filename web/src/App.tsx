@@ -128,12 +128,49 @@ const windowNumber = (name: string) => /\d+/.exec(name)?.[0] ?? name;
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+/**
+ * Boards as the server sends them. A test can hold them back until one is
+ * ready, so calls made in the same instant land on screen as a single change.
+ */
+const feed = {
+  newest: null as Board | null,
+  gate: null as ((board: Board) => boolean) | null,
+  show: null as ((board: Board) => void) | null,
+  offer() {
+    const next = feed.newest;
+    if (!next || !feed.show || (feed.gate && !feed.gate(next))) return;
+    feed.gate = null;
+    feed.show(next);
+  },
+  holdUntil(ready: (board: Board) => boolean) {
+    feed.gate = ready;
+    // Never hold the page for long: a failed call must not freeze the board.
+    setTimeout(() => {
+      if (feed.gate !== ready) return;
+      feed.gate = null;
+      feed.offer();
+    }, 2500);
+  },
+};
+
 /** The board, pushed by the server on every change. */
 function useBoard() {
   const [board, setBoard] = useState<Board | null>(null);
   const [live, setLive] = useState(false);
 
   useEffect(() => {
+    // The browser moves each ticket from where it was to where it is now:
+    // out of the line and into the window that called it.
+    feed.show = (next) => {
+      if ('startViewTransition' in document && !reducedMotion.matches)
+        void document
+          .startViewTransition(() => flushSync(() => setBoard(next)))
+          // A newer board cuts this one short; that is not an error.
+          .ready.catch(() => undefined);
+      else setBoard(next);
+    };
     let source: EventSource | null = null;
     const close = () => {
       source?.close();
@@ -147,15 +184,8 @@ function useBoard() {
       source = new EventSource('/api/board/stream');
       source.onopen = () => setLive(true);
       source.onmessage = (event) => {
-        const next = JSON.parse(event.data as string) as Board;
-        // The browser moves each ticket from where it was to where it is now:
-        // out of the line and into the window that called it.
-        if ('startViewTransition' in document && !reducedMotion.matches)
-          void document
-            .startViewTransition(() => flushSync(() => setBoard(next)))
-            // A newer board cuts this one short; that is not an error.
-            .ready.catch(() => undefined);
-        else setBoard(next);
+        feed.newest = JSON.parse(event.data as string) as Board;
+        feed.offer();
       };
       source.onerror = () => setLive(false); // EventSource retries on its own
     };
@@ -403,12 +433,29 @@ function Together({ board }: { board: Board }) {
 
   const test = () =>
     run(async () => {
+      let last = '';
       for (let i = 0; i < count; i++)
-        await api.take(board.services[i % board.services.length].id);
+        last = (await api.take(board.services[i % board.services.length].id))
+          .code;
+      // Let the arrivals stand in the line for a moment before anyone calls.
+      for (let i = 0; i < 20 && !feed.newest?.queue.includes(last); i++)
+        await sleep(100);
+      await sleep(500);
+
+      // Each call changes the board on its own; hold those boards until one
+      // shows every called ticket, so all of them leave the line together.
+      let called: string[] | null = null;
+      feed.holdUntil(
+        (next) =>
+          called !== null &&
+          called.every((code) => next.counters.some((c) => c.ticket === code)),
+      );
       const calls = await Promise.all(
         board.counters.map((c) => api.next(c.id)),
       );
-      setCodes(calls.flatMap((c) => (c.ticket ? [c.ticket.code] : [])));
+      called = calls.flatMap((c) => (c.ticket ? [c.ticket.code] : []));
+      feed.offer();
+      setCodes(called);
     });
 
   return (

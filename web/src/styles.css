@@ -472,7 +472,7 @@ a:hover {
 }
 
 ::view-transition-group(.ticket) {
-  animation-duration: 0.45s;
+  animation-duration: 0.6s;
 }
 
 @media (min-width: 60rem) {
